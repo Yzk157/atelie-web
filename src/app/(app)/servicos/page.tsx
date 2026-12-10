@@ -5,7 +5,6 @@ import { Check, Clock, Plus, Scissors, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { RequirePermission } from "@/components/auth/require-permission";
-import { PendingApiNotice } from "@/components/layout/pending-api";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/field";
 import { Badge, Card, EmptyState, ErrorState, PageHeader, listItem } from "@/components/ui/misc";
@@ -79,7 +78,6 @@ function Services() {
           )
         }
       />
-      <PendingApiNotice module="Serviços" />
 
       <div className="relative mb-5 max-w-md">
         <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400" />

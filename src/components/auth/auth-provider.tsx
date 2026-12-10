@@ -5,11 +5,11 @@ import { authApi } from "@/lib/api/auth";
 import { tokenStore, UNAUTHORIZED_EVENT } from "@/lib/api/http";
 import { isDemo, setDemo } from "@/lib/api/mode";
 import { setMockBusiness } from "@/lib/api/mock/db";
-import type { RegisterInput, User } from "@/lib/api/types";
+import type { Business, RegisterInput, Session, User } from "@/lib/api/types";
 import { can, type Permission } from "@/lib/permissions";
 
 const USER_KEY = "atelie.user";
-const bizKey = (id: string) => `atelie.business.${id}`;
+const BUSINESS_KEY = "atelie.business";
 
 interface AuthState {
   user: User | null;
@@ -20,7 +20,7 @@ interface AuthState {
   register: (input: RegisterInput) => Promise<User>;
   enterDemo: () => Promise<User>;
   logout: () => void;
-  setBusinessName: (name: string) => void;
+  setBusinessName: (name: string) => Promise<void>;
   can: (p: Permission) => boolean;
 }
 
@@ -48,9 +48,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [demo, setDemoState] = useState(false);
 
-  const activate = useCallback((u: User) => {
+  /** Guarda a sessão no navegador e libera o app. */
+  const activate = useCallback((u: User, business: Business) => {
+    localStorage.setItem(USER_KEY, JSON.stringify(u));
+    localStorage.setItem(BUSINESS_KEY, JSON.stringify(business));
     setMockBusiness(u.businessId, { demo: isDemo(), owner: { id: u.id, name: u.name } });
-    setBiz(localStorage.getItem(bizKey(u.businessId)) ?? (isDemo() ? "Studio Bella" : "Meu negócio"));
+    setBiz(business.name);
     setDemoState(isDemo());
     setUser(u);
   }, []);
@@ -58,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     tokenStore.clear();
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(BUSINESS_KEY);
     setDemo(false);
     setDemoState(false);
     setUser(null);
@@ -65,12 +69,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const token = tokenStore.get();
-    const raw = localStorage.getItem(USER_KEY);
-    // Restaura a sessão salva no navegador (só existe no cliente, por isso no efeito).
-    if (token && raw && !isExpired(token)) {
+    const rawUser = localStorage.getItem(USER_KEY);
+    const rawBusiness = localStorage.getItem(BUSINESS_KEY);
+    // Restaura a sessão salva (só existe no cliente, por isso no efeito) e confere no servidor em seguida.
+    if (token && rawUser && !isExpired(token)) {
       try {
+        const u: User = JSON.parse(rawUser);
+        const business: Business = rawBusiness ? JSON.parse(rawBusiness) : { id: u.businessId, name: "Meu negócio" };
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        activate(JSON.parse(raw));
+        activate(u, business);
+        // Perfil, nome ou empresa podem ter mudado; 401 dispara o logout pelo UNAUTHORIZED_EVENT.
+        if (!isDemo())
+          authApi.me().then(
+            (s) => activate(s.user, s.business),
+            () => undefined,
+          );
       } catch {
         logout();
       }
@@ -83,26 +96,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, [activate, logout]);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const { token, user } = await authApi.login({ email, password });
-      tokenStore.set(token);
-      localStorage.setItem(USER_KEY, JSON.stringify(user));
-      activate(user);
-      return user;
+  const start = useCallback(
+    (session: Session) => {
+      tokenStore.set(session.token);
+      activate(session.user, session.business);
+      return session.user;
     },
     [activate],
   );
 
-  const register = useCallback(
-    async (input: RegisterInput) => {
-      const { user } = await authApi.register(input);
-      localStorage.setItem(bizKey(user.businessId), input.businessName);
-      // O cadastro não devolve token: entramos em seguida com as mesmas credenciais.
-      return login(input.email, input.password);
-    },
-    [login],
-  );
+  const login = useCallback(async (email: string, password: string) => start(await authApi.login({ email, password })), [start]);
+
+  const register = useCallback(async (input: RegisterInput) => start(await authApi.register(input)), [start]);
 
   const enterDemo = useCallback(async () => {
     setDemo(true);
@@ -110,12 +115,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [login]);
 
   const setBusinessName = useCallback(
-    (name: string) => {
+    async (name: string) => {
       if (!user) return;
-      localStorage.setItem(bizKey(user.businessId), name);
-      setBiz(name);
+      const business = await authApi.updateBusiness(name);
+      activate(user, business);
     },
-    [user],
+    [user, activate],
   );
 
   const value = useMemo<AuthState>(

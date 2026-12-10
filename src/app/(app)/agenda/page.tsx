@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { AppointmentForm } from "@/components/agenda/appointment-form";
-import { PendingApiNotice } from "@/components/layout/pending-api";
 import { Button } from "@/components/ui/button";
 import { Avatar, Badge, Card, EmptyState, ErrorState, PageHeader, listItem } from "@/components/ui/misc";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -93,7 +92,6 @@ function Agenda() {
         description={viewAll ? "Todos os horários do seu negócio." : "Seus horários."}
         actions={manage && <Button onClick={() => setForm({ open: true, appt: null })}><Plus className="h-4 w-4" /> Marcar horário</Button>}
       />
-      <PendingApiNotice module="A agenda" />
 
       <Card className="mb-5 p-4">
         <div className="mb-4 flex flex-wrap items-center gap-3">

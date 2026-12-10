@@ -10,12 +10,11 @@ export function isDemo() {
 export const setDemo = (on: boolean) => (on ? localStorage.setItem(DEMO_KEY, "1") : localStorage.removeItem(DEMO_KEY));
 
 /**
- * Módulos que AINDA NÃO existem na API. Quando o backend publicar o endpoint,
- * troque para `true` e a tela passa a usar a implementação HTTP do mesmo arquivo.
+ * Escolhe a implementação a cada chamada: dados locais no modo demonstração, API real fora dele.
+ * (A decisão não pode ser fixada no import, porque o modo muda ao entrar/sair da demonstração.)
  */
-export const BACKEND_READY = {
-  services: false,
-  appointments: false,
-  finance: false,
-  team: false,
-} as const;
+export function pick<T extends object>(real: T, mock: T): T {
+  return new Proxy(real, {
+    get: (_target, key) => Reflect.get(isDemo() ? mock : real, key),
+  });
+}

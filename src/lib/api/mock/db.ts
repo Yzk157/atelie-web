@@ -1,5 +1,5 @@
 /**
- * "Banco" local usado pelo modo demonstração e pelos módulos que ainda não têm endpoint.
+ * "Banco" local usado pelo modo demonstração.
  * Tudo fica no localStorage, separado por empresa (businessId) — simula o multi-tenant.
  */
 import type { Appointment, Client, Service, TeamMember, Transaction } from "../types";
@@ -21,7 +21,7 @@ export const latency = (min = 350, max = 900) => sleep(min + Math.random() * (ma
 let currentBusiness = "demo";
 let seedMode: { demo: boolean; owner?: { id: string; name: string } } = { demo: true };
 
-/** Define qual empresa (tenant) está ativa. Fora do modo demo, os módulos pendentes começam vazios. */
+/** Define qual empresa (tenant) está ativa no modo demonstração. */
 export function setMockBusiness(id: string, mode: typeof seedMode) {
   currentBusiness = id;
   seedMode = mode;

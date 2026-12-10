@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { RequirePermission } from "@/components/auth/require-permission";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
-import { PendingApiNotice } from "@/components/layout/pending-api";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Badge, Card, CountUp, EmptyState, ErrorState, PageHeader, Segmented, listItem } from "@/components/ui/misc";
@@ -108,7 +107,6 @@ function Finance() {
           )
         }
       />
-      <PendingApiNotice module="O financeiro" />
 
       <div className="scrollbar-thin mb-5 overflow-x-auto">
         <Segmented id="period" value={periodKey} onChange={setPeriodKey} options={[{ value: "month", label: "Este mês" }, { value: "last", label: "Mês passado" }, { value: "quarter", label: "Últimos 3 meses" }, { value: "year", label: "Este ano" }]} />

@@ -1,8 +1,5 @@
-/**
- * FINANCEIRO — ainda não existe na API. Usa dados locais até BACKEND_READY.finance = true.
- */
 import { http } from "./http";
-import { BACKEND_READY } from "./mode";
+import { pick } from "./mode";
 import { latency, read, update } from "./mock/db";
 import type { FinanceSummary, Transaction, TransactionInput } from "./types";
 import { uid } from "../utils";
@@ -13,12 +10,14 @@ export interface Period {
 }
 const qs = (p: Period) => new URLSearchParams({ from: p.from, to: p.to }).toString();
 
+const enc = encodeURIComponent;
+
 const real = {
   list: (p: Period) => http<{ data: Transaction[] }>(`/api/transactions?${qs(p)}`).then((r) => r.data),
   summary: (p: Period) => http<FinanceSummary>(`/api/finance/summary?${qs(p)}`),
   create: (i: TransactionInput) => http<Transaction>("/api/transactions", { method: "POST", body: i }),
-  update: (id: string, i: TransactionInput) => http<Transaction>(`/api/transactions/${id}`, { method: "PUT", body: i }),
-  remove: (id: string) => http<void>(`/api/transactions/${id}`, { method: "DELETE" }),
+  update: (id: string, i: TransactionInput) => http<Transaction>(`/api/transactions/${enc(id)}`, { method: "PUT", body: i }),
+  remove: (id: string) => http<void>(`/api/transactions/${enc(id)}`, { method: "DELETE" }),
 };
 
 const monthKey = (iso: string) => iso.slice(0, 7);
@@ -89,4 +88,4 @@ const mock: typeof real = {
   },
 };
 
-export const financeApi = BACKEND_READY.finance ? real : mock;
+export const financeApi = pick(real, mock);

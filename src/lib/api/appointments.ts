@@ -1,8 +1,5 @@
-/**
- * AGENDAMENTOS — ainda não existe na API. Usa dados locais até BACKEND_READY.appointments = true.
- */
 import { http } from "./http";
-import { BACKEND_READY } from "./mode";
+import { pick } from "./mode";
 import { latency, read, update } from "./mock/db";
 import type { Appointment, AppointmentInput, AppointmentStatus } from "./types";
 import { uid } from "../utils";
@@ -15,13 +12,15 @@ export interface AppointmentFilter {
 
 const qs = (f: AppointmentFilter) => new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
 
+const enc = encodeURIComponent;
+
 const real = {
   list: (f: AppointmentFilter) => http<{ data: Appointment[] }>(`/api/appointments?${qs(f)}`).then((r) => r.data),
   create: (i: AppointmentInput) => http<Appointment>("/api/appointments", { method: "POST", body: i }),
-  update: (id: string, i: AppointmentInput) => http<Appointment>(`/api/appointments/${id}`, { method: "PUT", body: i }),
+  update: (id: string, i: AppointmentInput) => http<Appointment>(`/api/appointments/${enc(id)}`, { method: "PUT", body: i }),
   setStatus: (id: string, status: AppointmentStatus) =>
-    http<Appointment>(`/api/appointments/${id}/status`, { method: "PATCH", body: { status } }),
-  remove: (id: string) => http<void>(`/api/appointments/${id}`, { method: "DELETE" }),
+    http<Appointment>(`/api/appointments/${enc(id)}/status`, { method: "PATCH", body: { status } }),
+  remove: (id: string) => http<void>(`/api/appointments/${enc(id)}`, { method: "DELETE" }),
 };
 
 function withEnd(i: AppointmentInput): Omit<Appointment, "id"> {
@@ -83,4 +82,4 @@ const mock: typeof real = {
   },
 };
 
-export const appointmentsApi = BACKEND_READY.appointments ? real : mock;
+export const appointmentsApi = pick(real, mock);

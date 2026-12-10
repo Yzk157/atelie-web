@@ -1,18 +1,16 @@
-/**
- * SERVIÇOS — ainda não existe na API. Usa dados locais até BACKEND_READY.services = true.
- * Contrato proposto em docs/API-PENDENTE.md.
- */
 import { http } from "./http";
-import { BACKEND_READY } from "./mode";
+import { pick } from "./mode";
 import { latency, read, update } from "./mock/db";
 import type { Service, ServiceInput } from "./types";
 import { uid } from "../utils";
 
+const enc = encodeURIComponent;
+
 const real = {
   list: () => http<{ data: Service[] }>("/api/services").then((r) => r.data),
   create: (i: ServiceInput) => http<Service>("/api/services", { method: "POST", body: i }),
-  update: (id: string, i: ServiceInput) => http<Service>(`/api/services/${id}`, { method: "PUT", body: i }),
-  remove: (id: string) => http<void>(`/api/services/${id}`, { method: "DELETE" }),
+  update: (id: string, i: ServiceInput) => http<Service>(`/api/services/${enc(id)}`, { method: "PUT", body: i }),
+  remove: (id: string) => http<void>(`/api/services/${enc(id)}`, { method: "DELETE" }),
 };
 
 const mock: typeof real = {
@@ -42,4 +40,4 @@ const mock: typeof real = {
   },
 };
 
-export const servicesApi = BACKEND_READY.services ? real : mock;
+export const servicesApi = pick(real, mock);

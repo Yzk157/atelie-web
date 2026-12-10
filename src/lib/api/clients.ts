@@ -1,5 +1,5 @@
 import { http } from "./http";
-import { isDemo } from "./mode";
+import { pick } from "./mode";
 import { latency, read, update } from "./mock/db";
 import { ApiError } from "./http";
 import type { Client, ClientInput } from "./types";
@@ -48,9 +48,4 @@ const mock: typeof real = {
   },
 };
 
-export const clientsApi: typeof real = {
-  list: () => (isDemo() ? mock : real).list(),
-  create: (i) => (isDemo() ? mock : real).create(i),
-  update: (id, i) => (isDemo() ? mock : real).update(id, i),
-  remove: (id) => (isDemo() ? mock : real).remove(id),
-};
+export const clientsApi = pick(real, mock);

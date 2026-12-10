@@ -1,4 +1,4 @@
-/* ---------- Tipos que existem na API (OpenAPI Ateliê 4.0.0) ---------- */
+/* ---------- Tipos da API do Ateliê (GET /api/openapi.json) ---------- */
 
 export type Role = "owner" | "admin" | "employee" | "professional";
 
@@ -7,16 +7,26 @@ export interface User {
   businessId: string;
   name: string;
   role: Role;
+  email?: string;
+}
+
+export interface Business {
+  id: string;
+  name: string;
+}
+
+/** Resposta de login, cadastro e GET /api/auth/me (este último sem token). */
+export interface Session {
+  token: string;
+  user: User;
+  business: Business;
 }
 
 export interface LoginInput {
   email: string;
   password: string;
 }
-export interface LoginResponse {
-  token: string;
-  user: User;
-}
+export type LoginResponse = Session;
 
 export interface RegisterInput {
   businessName: string;
@@ -24,9 +34,7 @@ export interface RegisterInput {
   email: string;
   password: string;
 }
-export interface RegisterResponse {
-  user: User;
-}
+export type RegisterResponse = Session;
 
 export interface Client {
   id: string;
@@ -59,7 +67,7 @@ export interface MigrationImportResponse {
 }
 export type V3Snapshot = Record<string, unknown>;
 
-/* ---------- Tipos PROPOSTOS (ainda sem endpoint — ver docs/API-PENDENTE.md) ---------- */
+/* ---------- Serviços, agenda, financeiro e equipe ---------- */
 
 export interface Service {
   id: string;
@@ -119,8 +127,3 @@ export interface TeamMember {
   active: boolean;
 }
 export type TeamMemberInput = Omit<TeamMember, "id"> & { password?: string };
-
-export interface Business {
-  id: string;
-  name: string;
-}

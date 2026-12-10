@@ -15,9 +15,8 @@ export const ROLE_DESCRIPTION: Record<Role, string> = {
 };
 
 /**
- * Matriz de permissões. As regras de clientes e migração vêm da API
+ * Matriz de permissões, espelho das regras da API
  * (o backend é quem garante; aqui só escondemos o que a pessoa não pode usar).
- * As demais são propostas para os módulos que ainda não têm endpoint.
  */
 const MATRIX = {
   "clients.view": ["owner", "admin", "employee", "professional"],

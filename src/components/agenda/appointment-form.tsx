@@ -58,7 +58,7 @@ export function AppointmentForm({ open, onClose, onSaved, appointment, defaultDa
     if (!f.serviceId) errs.serviceId = "Escolha o serviço.";
     if (!f.professionalId) errs.professionalId = "Escolha quem vai atender.";
     const priceCents = parseMoney(f.price || "0");
-    if (!Number.isFinite(priceCents)) errs.price = "Valor inválido.";
+    if (!Number.isFinite(priceCents) || priceCents < 0) errs.price = "Valor inválido.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
