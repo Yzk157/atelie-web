@@ -8,8 +8,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export const ROLE_DESCRIPTION: Record<Role, string> = {
-  owner: "Acesso total, incluindo finanças, equipe e importação de dados.",
-  admin: "Gerencia tudo do dia a dia, equipe e importação de dados.",
+  owner: "Acesso total, incluindo finanças, relatórios, equipe e o histórico de alterações (logs).",
+  admin: "Gerencia o dia a dia, a equipe, o financeiro e os relatórios.",
   employee: "Cadastra clientes e organiza a agenda.",
   professional: "Vê a própria agenda e os clientes.",
 };
@@ -23,7 +23,8 @@ const MATRIX = {
   "clients.create": ["owner", "admin", "employee"],
   "clients.edit": ["owner", "admin", "employee"],
   "clients.delete": ["owner", "admin"],
-  "migrations.run": ["owner", "admin"],
+  "reports.view": ["owner", "admin"],
+  "audit.view": ["owner"],
   "appointments.view": ["owner", "admin", "employee", "professional"],
   "appointments.viewAll": ["owner", "admin", "employee"],
   "appointments.manage": ["owner", "admin", "employee"],

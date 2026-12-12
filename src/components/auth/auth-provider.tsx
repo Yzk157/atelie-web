@@ -2,10 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { authApi } from "@/lib/api/auth";
-import { tokenStore, UNAUTHORIZED_EVENT } from "@/lib/api/http";
+import { LICENSE_EVENT, tokenStore, UNAUTHORIZED_EVENT } from "@/lib/api/http";
 import { isDemo, setDemo } from "@/lib/api/mode";
 import { setMockBusiness } from "@/lib/api/mock/db";
-import type { Business, RegisterInput, Session, User } from "@/lib/api/types";
+import type { Business, License, RegisterInput, Session, User } from "@/lib/api/types";
 import { can, type Permission } from "@/lib/permissions";
 
 const USER_KEY = "atelie.user";
@@ -14,6 +14,8 @@ const BUSINESS_KEY = "atelie.business";
 interface AuthState {
   user: User | null;
   businessName: string;
+  /** Licença de uso; null no modo demonstração ou enquanto não carregou. */
+  license: License | null;
   ready: boolean;
   demo: boolean;
   login: (email: string, password: string) => Promise<User>;
@@ -21,6 +23,8 @@ interface AuthState {
   enterDemo: () => Promise<User>;
   logout: () => void;
   setBusinessName: (name: string) => Promise<void>;
+  /** Recarrega usuário, empresa e licença do servidor. */
+  refreshSession: () => Promise<void>;
   can: (p: Permission) => boolean;
 }
 
@@ -45,6 +49,7 @@ function isExpired(token: string) {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [businessName, setBiz] = useState("");
+  const [license, setLicense] = useState<License | null>(null);
   const [ready, setReady] = useState(false);
   const [demo, setDemoState] = useState(false);
 
@@ -54,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(BUSINESS_KEY, JSON.stringify(business));
     setMockBusiness(u.businessId, { demo: isDemo(), owner: { id: u.id, name: u.name } });
     setBiz(business.name);
+    setLicense(business.license ?? null);
     setDemoState(isDemo());
     setUser(u);
   }, []);
@@ -92,8 +98,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setReady(true);
     const onUnauthorized = () => logout();
+    // A API recusou por licença: mostra o bloqueio na hora, com os dados que vieram junto.
+    const onLicense = (e: Event) => {
+      const detail = (e as CustomEvent<License | undefined>).detail;
+      if (detail) setLicense(detail);
+    };
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    window.addEventListener(LICENSE_EVENT, onLicense);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+      window.removeEventListener(LICENSE_EVENT, onLicense);
+    };
   }, [activate, logout]);
 
   const start = useCallback(
@@ -123,9 +138,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user, activate],
   );
 
+  const refreshSession = useCallback(async () => {
+    if (isDemo()) return;
+    const s = await authApi.me();
+    activate(s.user, s.business);
+  }, [activate]);
+
   const value = useMemo<AuthState>(
-    () => ({ user, businessName, ready, demo, login, register, enterDemo, logout, setBusinessName, can: (p) => can(user?.role, p) }),
-    [user, businessName, ready, demo, login, register, enterDemo, logout, setBusinessName],
+    () => ({ user, businessName, license, ready, demo, login, register, enterDemo, logout, setBusinessName, refreshSession, can: (p) => can(user?.role, p) }),
+    [user, businessName, license, ready, demo, login, register, enterDemo, logout, setBusinessName, refreshSession],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

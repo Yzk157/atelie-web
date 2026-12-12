@@ -9,13 +9,14 @@ import { useAuth } from "../auth/auth-provider";
 import { Avatar, Badge } from "../ui/misc";
 import { FullScreenLoader, Logo } from "../ui/loader";
 import { NAV } from "./nav";
+import { LicenseBanner, LicenseBlocked } from "./license-notice";
 import { ROLE_LABEL } from "@/lib/permissions";
 import { checkHealth } from "@/lib/api/health";
 import { cn } from "@/lib/utils";
 import { useOnChange } from "@/lib/hooks";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, ready } = useAuth();
+  const { user, ready, license } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
@@ -59,9 +60,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Topbar onMenu={() => setDrawer(true)} />
 
       <main className="mx-auto max-w-7xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pb-12">
-        <motion.div key={pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
-          {children}
-        </motion.div>
+        {license && !license.usable ? (
+          <LicenseBlocked license={license} />
+        ) : (
+          <motion.div key={pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+            {license && <LicenseBanner license={license} />}
+            {children}
+          </motion.div>
+        )}
       </main>
 
       <BottomNav />

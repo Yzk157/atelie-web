@@ -10,9 +10,25 @@ export interface User {
   email?: string;
 }
 
+export type LicenseStatus = "trial" | "active" | "suspended" | "cancelled";
+export type LicenseState = LicenseStatus | "expired";
+
+/** Situação da licença de uso do sistema (controlada no painel admin). */
+export interface License {
+  status: LicenseStatus;
+  state: LicenseState;
+  /** false = sistema bloqueado (vencida, suspensa ou cancelada). */
+  usable: boolean;
+  plan: string;
+  expiresAt: string | null;
+  daysLeft: number | null;
+  maxUsers: number | null;
+}
+
 export interface Business {
   id: string;
   name: string;
+  license?: License;
 }
 
 /** Resposta de login, cadastro e GET /api/auth/me (este último sem token). */
@@ -50,22 +66,6 @@ export interface ClientInput {
   notes?: string;
 }
 
-export interface MigrationPreview {
-  counts: Record<string, number>;
-  invalid: number;
-  duplicates: number;
-  orphans: number;
-}
-export interface MigrationPreviewResponse {
-  preview: MigrationPreview;
-  noDataDeletion: boolean;
-}
-export interface MigrationImportResponse {
-  preview: MigrationPreview;
-  imported: Record<string, number>;
-  localDataPreserved: boolean;
-}
-export type V3Snapshot = Record<string, unknown>;
 
 /* ---------- Serviços, agenda, financeiro e equipe ---------- */
 

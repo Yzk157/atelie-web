@@ -12,16 +12,24 @@ export class ApiError extends Error {
   }
 }
 
-const TOKEN_KEY = "atelie.token";
+function createTokenStore(key: string) {
+  return {
+    get: () => (typeof window === "undefined" ? null : localStorage.getItem(key)),
+    set: (t: string) => localStorage.setItem(key, t),
+    clear: () => localStorage.removeItem(key),
+  };
+}
 
-export const tokenStore = {
-  get: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
-  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
-};
+/** Token da empresa (usuários do sistema). */
+export const tokenStore = createTokenStore("atelie.token");
+/** Token do painel admin da plataforma: separado, para as duas sessões não se misturarem. */
+export const adminTokenStore = createTokenStore("atelie.admin.token");
 
 /** Disparado quando a API responde 401 com token: o AuthProvider faz logout. */
 export const UNAUTHORIZED_EVENT = "atelie:unauthorized";
+export const ADMIN_UNAUTHORIZED_EVENT = "atelie:admin-unauthorized";
+/** Disparado quando a API recusa por licença vencida/suspensa: o app mostra a tela de bloqueio. */
+export const LICENSE_EVENT = "atelie:license-inactive";
 
 const FRIENDLY: Record<number, string> = {
   400: "Alguns dados estão inválidos. Confira os campos.",
@@ -33,10 +41,10 @@ const FRIENDLY: Record<number, string> = {
   500: "O servidor teve um problema. Tente novamente em instantes.",
 };
 
-type Options = Omit<RequestInit, "body"> & { body?: unknown; auth?: boolean };
+type Options = Omit<RequestInit, "body"> & { body?: unknown; auth?: boolean | "admin" };
 
 export async function http<T>(path: string, { body, auth = true, headers, ...init }: Options = {}): Promise<T> {
-  const token = auth ? tokenStore.get() : null;
+  const token = auth === "admin" ? adminTokenStore.get() : auth ? tokenStore.get() : null;
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -59,7 +67,10 @@ export async function http<T>(path: string, { body, auth = true, headers, ...ini
 
   if (!res.ok) {
     if (res.status === 401 && token && typeof window !== "undefined") {
-      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+      window.dispatchEvent(new Event(auth === "admin" ? ADMIN_UNAUTHORIZED_EVENT : UNAUTHORIZED_EVENT));
+    }
+    if (res.status === 403 && data?.code === "license_inactive" && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(LICENSE_EVENT, { detail: data.license }));
     }
     const apiMessage = data && typeof data.error === "string" ? data.error : null;
     throw new ApiError(res.status, apiMessage ?? FRIENDLY[res.status] ?? "Algo deu errado.", data?.issues);
